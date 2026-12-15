@@ -1,15 +1,16 @@
-// ORDER ECHO r21 rendering (on-board declutter leap on r20, the
-// r20 gate's exact lever: layout, panel, footer, text, numbers,
-// nameplates and distinct saturated terrain hues all frozen —
-// only on-board density changes). Gold aim squares, chain rings,
-// the conduct link, ghost outlines, kill flames and status
-// tokens are gone from the tiles; the board keeps exactly one
-// overlay story: Joss's gold T-2 ring + badge and ONE red dashed
-// echo arc from Mira onto Joss, so the grid and the chunky
-// silhouettes read clean. The 11 units are spread so no two
-// name+HP plates touch. Every price still lives once, in the
-// panel: NO MISS forecast, 3 priced options, CHAIN FORECAST
-// 18 -> 9 -> 5, intents + boss + UNDO in the footer strip.
+// ORDER ECHO r22 rendering (sparse-telegraph + panel-dedupe leap
+// on r21, the r21 gate's exact lever: board ~72%, headline,
+// scale counts and every priced number frozen). The r21 board
+// was too quiet — intents lived only in text — so outline-only
+// telegraphs return, sparse: a gold outline (no fill, no token)
+// on the 3 chain-forecast tiles only (Joss, Archer, Wraith),
+// plus the red dashed echo arc and Joss's T-2 ring/badge. No aim
+// squares, no flame markers, no status tokens: the r20 pile-up
+// stays out. The panel is deduped: each number is priced once,
+// larger — the headline carries the 18, the equations carry the
+// combo maths, the options carry only their own price, and the
+// chain box carries the hop outcomes, with no near-duplicate
+// text blocks repeating them.
 'use strict';
 
 const cv = document.getElementById('cv');
@@ -359,11 +360,20 @@ function drawBoard(st) {
   // Blocks back-to-front is wrong for raised faces: front rows first,
   // so a tall back block's front face correctly occludes the row ahead.
   for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) drawTile(st, x, y);
-  // r21 declutter: NO ghost outlines, NO gold aim squares, NO chain
-  // rings or conduct link on the tiles — the panel prices the aim,
-  // the echo and every conduct hop; the board stays one clean grid.
-  // The single overlay is drawn after the figures below: Joss's
-  // gold T-2 ring + badge and one red dashed echo arc onto him.
+  // r22 sparse telegraphs: gold OUTLINE ONLY (no fill, no token)
+  // on the 3 chain-forecast tiles — Joss (echo lands), Archer
+  // (wet conduct), Wraith (bell ring) — so where each hop lands
+  // reads on the board at a glance. Nothing else is marked: no
+  // aim squares, no flames, no rings, no status tokens.
+  if (st.screen === 'battle') {
+    for (const name of ['Joss', 'Echo Archer', 'Bell Wraith']) {
+      const u = st.units.find(v => v.name === name && v.hp > 0);
+      if (!u) continue;
+      const [bx, by] = tileTop(st, u.x, u.y);
+      blockTop(bx, by, 3, null, '#ffd670', 4.5);
+      blockTop(bx, by, 8, null, 'rgba(20,33,61,0.55)', 1.6);
+    }
+  }
   // Figures stand on block tops, front rows overlapping back rows.
   const plates = [];
   const units = st.units.filter(u => u.hp > 0)
@@ -400,11 +410,12 @@ function drawBoard(st) {
     tx(u.boss ? '2ND VOICE ' + u.hp : (SHORT[u.name] || u.name) + ' ' + u.hp,
       plateX, plateY + 8, 13.5, '#fff', true, 'center');
   }
-  // The ONE overlay story (r21): the pending echo as a single red
+  // The overlay story (r22): the pending echo as a single red
   // dashed arc from Mira onto Joss — her own fireball coming back
-  // in 2 turns — landing inside his gold T-2 ring + badge. No
-  // other token, ring, square or flame sits on the tiles; the
-  // panel prices the 18 HP and the conduct chain it would start.
+  // in 2 turns — landing inside his gold T-2 ring + badge, with
+  // gold outlines on the 3 chain tiles drawn under the figures.
+  // No aim square, flame or token sits on the tiles; the panel
+  // prices the 18 HP and the conduct chain it would start.
   const deadly = ghosts.find(g => g.friendly && g.echo.skill === 'Fireball');
   if (deadly && st.screen === 'battle') {
     const caster = byId(st, deadly.echo.unitId);
@@ -446,26 +457,28 @@ function drawRight(st) {
   const chainBox = (y) => {
     rr(X, y, Wd, 112, 9, '#e8fbff', '#0e7490');
     const f2 = orderForecast(st);
-    const pend = st.echoes.filter(e => !e.cancelled).length;
-    tx('CHAIN FORECAST T+2 \u00B7 ' + pend + ' echoes \u00B7 relics ' + st.relicCharges,
-      X + 10, y + 18, 10.5, '#0e7490', true);
+    // Deduped (r22): the headline already prices the echo's 18
+    // and the footer counts the pending echoes, so this box
+    // carries only what is new — each hop's outcome, once, big.
+    tx('CHAIN FORECAST T+2 \u00B7 relics ' + st.relicCharges,
+      X + 10, y + 18, 11.5, '#0e7490', true);
     const v = f2.chainEcho.victims[0];
-    tx('1 echo ' + v.total + ' \u2192 ' + v.unit.name + ' ' + v.unit.hp +
-      '\u2192' + v.hpAfter + ' HP', X + 10, y + 40, 13.5, '#14213d', true);
+    tx('1 echo \u2192 ' + v.unit.name + ' ' + v.unit.hp +
+      '\u2192' + v.hpAfter + ' HP', X + 10, y + 42, 14.5, '#14213d', true);
     const hop1 = f2.chain.filter(s => s.hop === 1);
     const hop2 = f2.chain.filter(s => s.hop === 2);
     if (hop1.length)
       tx('2 ' + hop1[0].via + ' ' + hop1[0].dmg + ' \u2192 ' +
         hop1.map(s => (SHORT2[s.unit.name] || s.unit.name) + ' ' +
           s.unit.hp + '\u2192' + s.hpAfter).join(' \u00B7 '),
-        X + 10, y + 62, 13.5, '#14213d', true);
+        X + 10, y + 66, 13, '#14213d', true);
     if (hop2.length)
       tx('3 ' + hop2[0].via + ' ' + hop2[0].dmg + ' \u2192 ' +
         hop2.map(s => (SHORT2[s.unit.name] || s.unit.name) + ' ' +
           s.unit.hp + '\u2192' + s.hpAfter).join(' \u00B7 '),
-        X + 10, y + 82, 10.5, '#14213d', true);
+        X + 10, y + 86, 11, '#14213d', true);
     tx('WHY: Tolling 13\u21927 halved by Forest, no miss',
-      X + 10, y + 100, 10, '#374151');
+      X + 10, y + 103, 10, '#374151');
   };
   // Resolved sheet: the decision explained in complete lines.
   const whyBox = (y) => {
@@ -485,7 +498,7 @@ function drawRight(st) {
     tx('paid 9 HP · Joss keeps 24/24 HP', X + 12, 184, 14, '#14213d', true);
     rr(X, 216, Wd, 64, 9, '#fde2e4', '#c81e2b');
     tx('B. LET IT FIRE', X + 12, 236, 15, '#7f1d1d', true);
-    tx('lose 18 HP · Joss drops 24 → 6', X + 12, 260, 14, '#14213d', true);
+    tx('the echo burns Joss, chain and all', X + 12, 260, 14, '#14213d', true);
     tx('NET: +9 HP exact. No dice.', X, 304, 15.5, '#123524', true);
     wrap('Hound + Repeater died to the order itself — 24 and 16, ' +
       'itemised before confirm. The flank holds; the boss toll ' +
@@ -503,11 +516,13 @@ function drawRight(st) {
   // from r18; the panel around them is what shrank.
   const fc = orderForecast(st);
   rr(X, 116, Wd, 146, 9, '#e3f0ff', '#1d5fc4');
-  tx('NO MISS \u2014 EXACT FORECAST', X + 12, 134, 13.5, '#1d5fc4', true);
-  tx('Mira Fireball 14 \u00B7 rng 4 \u00B7 burst', X + 12, 154, 13, '#14213d', true);
-  tx('Hound 15: 24 = 14+2+4+4 \u2192 KILL', X + 12, 173, 12.5, '#14213d', true);
-  tx('   +2 high \u00B7 +4 steam \u00B7 +4 combo', X + 12, 190, 11.5, '#555');
-  tx('Repeater 12: 16 = 14+2 high \u2192 KILL', X + 12, 208, 12.5, '#14213d', true);
+  tx('NO MISS \u2014 EXACT FORECAST', X + 12, 136, 14.5, '#1d5fc4', true);
+  // Deduped (r22): the combo maths lives in the equations only —
+  // no second line restating +2/+4/+4, no base 14 repeated above
+  // them. Each number once, at larger size.
+  tx('Mira Fireball \u00B7 rng 4 \u00B7 burst', X + 12, 158, 13.5, '#14213d', true);
+  tx('Hound 15: 24 = 14+2+4+4 \u2192 KILL', X + 12, 182, 13, '#14213d', true);
+  tx('Repeater 12: 16 = 14+2 high \u2192 KILL', X + 12, 204, 12.5, '#14213d', true);
   tx('Knight 26\u219213: 13 = 14+2\u22123 cover', X + 12, 226, 12.5, '#14213d', true);
   const joss = st.units.find(u => u.name === 'Joss');
   const price = i => echoPriceOnTerrain(st, fc.caster, fc.skill, joss, i).total;
@@ -520,15 +535,18 @@ function drawRight(st) {
   });
   // r19's shortened DECIDE line, kept clear of the panel edge.
   tx('DECIDE \u2014 terrain-priced \u2191', X, 278, 12, '#7a4d00', true);
+  // Deduped (r22): each option carries only its own price — the
+  // 24\u21926 outcome lives in the chain box, the boss HP in the
+  // footer, the relic count in the chain header. Not repeated.
   const opts = [
-    ['1  LET IT FIRE', 'kill 2 now \u00B7 Joss 24 \u2192 6 HP in 2 turns', '#fde2e4', '#c81e2b'],
-    ['2  CANCEL ECHO', 'pay 9 HP now \u00B7 Joss keeps 24/24 HP', '#e7f6ec', '#2e7d4f'],
-    ['3  REDIRECT ECHO', '1 of 3 relic charges \u00B7 aim at boss 74', '#e3f0ff', '#1d5fc4'],
+    ['1  LET IT FIRE', 'kill 2 now \u00B7 flank pays at T-2', '#fde2e4', '#c81e2b'],
+    ['2  CANCEL ECHO', 'pay 9 HP now \u00B7 chain cut', '#e7f6ec', '#2e7d4f'],
+    ['3  REDIRECT ECHO', '1 relic charge \u00B7 aim at boss', '#e3f0ff', '#1d5fc4'],
   ];
   opts.forEach(([a, b, fill, edge], i) => {
     rr(X, OPT_Y[i], Wd, OPT_H, 9, fill, edge);
-    tx(a, X + 12, OPT_Y[i] + 14, 15, edge, true);
-    tx(b, X + 12, OPT_Y[i] + 30, 11, '#333');
+    tx(a, X + 12, OPT_Y[i] + 14, 16, edge, true);
+    tx(b, X + 12, OPT_Y[i] + 31, 12.5, '#333');
   });
   chainBox(446);
 }
